@@ -1,0 +1,192 @@
+{
+  "info": {
+    "name": "EstateHub MERN API",
+    "description": "API requests for the local EstateHub backend. Run the seed script first. Postman stores the HTTP-only session cookie in its cookie jar after login.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api" },
+    { "key": "demoPassword", "value": "anything" },
+    { "key": "propertyId", "value": "" },
+    { "key": "managedPropertyId", "value": "" },
+    { "key": "inquiryId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "API health",
+          "request": { "method": "GET", "url": "{{baseUrl}}/health" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('API is healthy', () => {", "  pm.response.to.have.status(200);", "  pm.expect(pm.response.json().status).to.eql('healthy');", "});"] } }]
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Register owner",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Postman Owner\",\n  \"email\": \"postman-{{$timestamp}}@example.com\",\n  \"password\": \"PostmanPass123\",\n  \"role\": \"owner\"\n}" },
+            "url": "{{baseUrl}}/auth/register"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Owner registration succeeds', () => {", "  pm.response.to.have.status(201);", "  const body = pm.response.json();", "  pm.expect(body.user.role).to.eql('owner');", "  pm.expect(body.user).not.to.have.property('password');", "});"] } }]
+        },
+        {
+          "name": "Login buyer",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"buyer@estatehub.com\",\n  \"password\": \"{{demoPassword}}\"\n}" },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Buyer login succeeds', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Login owner",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"owner@estatehub.com\",\n  \"password\": \"{{demoPassword}}\"\n}" },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Owner login succeeds', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Login admin",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@estatehub.com\",\n  \"password\": \"{{demoPassword}}\"\n}" },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Admin login succeeds', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Current user",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/me"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Current user is returned', () => pm.response.to.have.status(200));"] } }]
+        }
+      ]
+    },
+    {
+      "name": "Properties",
+      "item": [
+        {
+          "name": "List approved properties",
+          "request": { "method": "GET", "url": "{{baseUrl}}/properties?limit=10" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Approved properties are listed', () => {", "  pm.response.to.have.status(200);", "  const body = pm.response.json();", "  pm.expect(body.data).to.be.an('array');", "  if (body.data.length) pm.collectionVariables.set('propertyId', body.data[0]._id);", "});"] } }]
+        },
+        {
+          "name": "Get property by ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/properties/{{propertyId}}" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Property details are returned', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Create property",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Postman Test Residence\",\n  \"description\": \"A valid property listing created from the Postman collection.\",\n  \"price\": 725000,\n  \"location\": \"Test City\",\n  \"propertyType\": \"Apartment\",\n  \"listingType\": \"Buy\",\n  \"bedrooms\": 2,\n  \"bathrooms\": 2,\n  \"area\": 1250,\n  \"amenities\": [\"Parking\"]\n}" },
+            "url": "{{baseUrl}}/properties"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Owner listing is created as pending', () => {", "  pm.response.to.have.status(201);", "  const body = pm.response.json();", "  pm.expect(body.data.status).to.eql('Pending');", "  pm.collectionVariables.set('managedPropertyId', body.data._id);", "});"] } }]
+        },
+        {
+          "name": "Update property",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Updated Postman Test Residence\"\n}" },
+            "url": "{{baseUrl}}/properties/{{managedPropertyId}}"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Owner can update their listing', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Delete property",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/properties/{{managedPropertyId}}"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Owner can delete their listing', () => pm.response.to.have.status(200));"] } }]
+        }
+      ]
+    },
+    {
+      "name": "Wishlist",
+      "item": [
+        {
+          "name": "Get wishlist",
+          "request": { "method": "GET", "url": "{{baseUrl}}/wishlist" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Wishlist is returned', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Add property to wishlist",
+          "request": { "method": "POST", "url": "{{baseUrl}}/wishlist/{{propertyId}}" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Approved property is added', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Remove property from wishlist",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/wishlist/{{propertyId}}" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Property is removed', () => pm.response.to.have.status(200));"] } }]
+        }
+      ]
+    },
+    {
+      "name": "Inquiries",
+      "item": [
+        {
+          "name": "Create inquiry",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"property\": \"{{propertyId}}\",\n  \"message\": \"Please share more details about this property.\",\n  \"contactDetails\": {\n    \"name\": \"Postman Buyer\",\n    \"email\": \"buyer@example.com\",\n    \"phone\": \"5551234567\"\n  }\n}" },
+            "url": "{{baseUrl}}/inquiries"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Inquiry is created', () => {", "  pm.response.to.have.status(201);", "  pm.collectionVariables.set('inquiryId', pm.response.json().data._id);", "});"] } }]
+        },
+        {
+          "name": "List inquiries",
+          "request": { "method": "GET", "url": "{{baseUrl}}/inquiries" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('User inquiries are returned', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Update inquiry status",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"Scheduled\"\n}" },
+            "url": "{{baseUrl}}/inquiries/{{inquiryId}}"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Admin can update inquiry status', () => pm.response.to.have.status(200));"] } }]
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Dashboard stats",
+          "request": { "method": "GET", "url": "{{baseUrl}}/admin/stats" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Admin stats are returned', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "List users",
+          "request": { "method": "GET", "url": "{{baseUrl}}/admin/users" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Admin users are returned', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "List properties",
+          "request": { "method": "GET", "url": "{{baseUrl}}/admin/properties" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Admin properties are returned', () => pm.response.to.have.status(200));"] } }]
+        }
+      ]
+    }
+  ]
+}
