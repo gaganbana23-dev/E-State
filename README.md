@@ -18,6 +18,7 @@ E-State/
 4. Copy `backend/.env.example` to `backend/.env`. Set `MONGODB_URI` for MongoDB, set a long, unique `JWT_SECRET`, and set `CLIENT_URL=http://localhost:5173`.
 5. Seed the local database with `npm --prefix backend run seed`.
 6. Start the API with `npm --prefix backend run dev` and the frontend with `npm --prefix frontend run dev` in separate terminals.
+7. Vercel live link- https://e-state-seven.vercel.app/
 
 Open the Vite URL printed in the frontend terminal, normally `http://localhost:5173`.
 
